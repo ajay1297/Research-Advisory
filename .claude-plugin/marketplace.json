@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "research-advisory",
-      "source": ".",
+      "source": "./",
       "description": "Bundles report-generator (concall/investor-presentation/annual-report-sourced company research reports) and portfolio-analysis (placeholder, not yet implemented)."
     }
   ]

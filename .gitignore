@@ -4,6 +4,9 @@
 # Python
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
 .idea/
 
 # Per-company working state and deliverables live outside the plugin
