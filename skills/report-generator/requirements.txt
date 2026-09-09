@@ -1,0 +1,5 @@
+# Shared runtime for Claude and Codex. Native dependencies: Pango and Poppler.
+pdfplumber
+weasyprint
+rank-bm25
+# Optional: matplotlib for charts; reportlab for the legacy PDF fallback.

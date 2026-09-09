@@ -1,9 +1,10 @@
 # Research-Advisory
 
-A Claude Code plugin bundling research/advisory skills. Install the whole
+A Claude Code and Codex plugin bundling research/advisory skills. Install the whole
 plugin and every skill inside it becomes available; each skill is
 self-contained under `skills/<skill-name>/` with its own `SKILL.md`,
-scripts, and reference docs.
+scripts, and reference docs. Both hosts use the same pipeline and research cache.
+For Codex, see [Codex setup](#codex-setup); the Claude installation flow is below it.
 
 **Using a skill never touches the plugin directory itself.** Any working
 state a skill builds up as you use it (fetched documents, drafted reports,
@@ -31,17 +32,20 @@ Research-Advisory/                    (plugin root -- everything here is the plu
 |   `-- marketplace.json              Marketplace manifest (self-references "." as
 |                                       the plugin source -- lets this same repo be
 |                                       added via the Add-marketplace UI/CLI)
+|-- .codex-plugin/plugin.json         Codex manifest (shares the skills below)
+|-- AGENTS.md                         Codex instructions for this checkout
 |-- .gitignore
 `-- skills/
     |-- report-generator/             One skill = one self-contained directory
-    |   |-- SKILL.md                  Entry point Claude reads on trigger
+    |   |-- SKILL.md                  Shared entry point for Claude and Codex
     |   |-- pipeline/                 The 3 step files (what to do, in order)
-    |   |-- reference/                8 topic docs the steps pull in on demand
+    |   |-- reference/                Topic specs plus host runtime guidance
+    |   |-- agents/openai.yaml        Codex UI and explicit-invocation policy
+    |   |-- requirements.txt          Shared Python dependencies
     |   |-- scripts/
     |   |   |-- pipeline/             Scripts the 3 steps run
     |   |   `-- helpers/              Trackers + utilities called from a step
-    |   |-- assets/                   report_style.css for the PDF template
-    |   `-- examples/                 A worked reference report
+    |   `-- assets/                   report_style.css for the PDF template
     `-- portfolio-analysis/           Placeholder -- not yet implemented
         `-- SKILL.md
 
@@ -61,7 +65,69 @@ removed by using the skill.
 
 ## Installation
 
-**Install this plugin only through Cowork's own plugin/marketplace
+### Codex setup
+
+The shared skill works in local Codex desktop, CLI, and IDE sessions with Python,
+web access, and PDF tooling. The repository includes `.codex-plugin/plugin.json`
+for Codex packaging; `.claude-plugin/` remains the Claude marketplace format.
+Adding the Codex manifest does not install or publish the plugin automatically.
+
+**Use this checkout immediately:** open the repository in Codex and ask:
+
+```text
+Use skills/report-generator/SKILL.md to generate a report on TD Power Systems.
+```
+
+`AGENTS.md` routes that request to the shared pipeline. This direct-file approach
+does not require a global skill or marketplace installation.
+
+**Make the skill available across projects (macOS/Linux):** run these commands
+from the repository root to link the implemented skill into Codex's user skill
+directory. The link follows future updates to this checkout.
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+ln -s "$PWD/skills/report-generator" "$HOME/.agents/skills/report-generator"
+```
+
+If that destination already exists, inspect it before choosing which installation
+to keep; do not overwrite it blindly. Keep this checkout in place while using the
+link. On systems without symlink support, copy the entire `report-generator`
+directory, including scripts and references, and refresh that copy after updates.
+Use either the standalone skill or an installed plugin to avoid duplicate entries.
+
+Select Report Generator in the skill picker, or in Codex CLI/IDE use:
+
+```text
+$report-generator TD Power Systems
+$report-generator refresh TD Power Systems
+$report-generator rebuild TD Power Systems from scratch
+```
+
+Restart Codex if the skill does not appear. `agents/openai.yaml` preserves the
+existing explicit-only behavior. Portfolio Analysis remains a placeholder.
+See the official [skill discovery and invocation documentation](https://learn.chatgpt.com/docs/build-skills)
+and [plugin authoring documentation](https://learn.chatgpt.com/docs/build-plugins).
+
+**Runtime setup:** use the dependencies below. A virtual environment outside the
+plugin keeps the checkout clean and avoids modifying system Python:
+
+```sh
+python3 -m venv "$HOME/.report-generator/venv"
+"$HOME/.report-generator/venv/bin/python" -m pip install -r skills/report-generator/requirements.txt
+```
+
+Use that interpreter for all pipeline commands, with `-B` to avoid writing
+bytecode into the plugin. Native Pango and Poppler are still required. Codex may
+require normal host approval to write `~/.report-generator/` or download source
+documents. Tool mappings, binary-PDF handling, and permissions are documented in
+[agent_runtime.md](skills/report-generator/reference/agent_runtime.md).
+Codex sends Telegram reports only when explicitly authorized; local Markdown and
+PDF delivery remains the default.
+
+### Claude setup
+
+**Install the Claude plugin only through Cowork's own plugin/marketplace
 management flow — never by asking Claude to install it for you inside a
 regular chat conversation.** Plugin installs change what's available to
 every future session, so they belong in Cowork's dedicated setup surface,
@@ -152,15 +218,19 @@ research — nothing needs a server, daemon, or credentials.
 **Python packages:**
 
 ```bash
-pip install pdfplumber weasyprint matplotlib reportlab --break-system-packages
+python3 -m pip install -r skills/report-generator/requirements.txt
 ```
 
 | Package | Used by | Required? |
 |---|---|---|
 | `pdfplumber` | PDF → plain text extraction | Yes, for every source PDF |
 | `weasyprint` | Primary visual-PDF renderer | Yes, for the default PDF pipeline |
+| `rank-bm25` | Passage retrieval through `semantic_search.py` | Yes, for the search fallback |
 | `matplotlib` | Chart generation | Only if you ask for a chart version of a section — opt-in, not default |
 | `reportlab` | Legacy text-only PDF fallback | Only if WeasyPrint can't be installed |
+
+Install optional packages into the same environment when needed:
+`python3 -m pip install matplotlib reportlab`.
 
 **System packages** (native libraries WeasyPrint and the PDF-verification step
 need — not pip-installable):
@@ -191,7 +261,7 @@ here — see the table below for which file covers which step.
 
 ### Telegram delivery (optional)
 
-The last action of every run is sending the finished PDF to Telegram via
+In Claude, the last action of every run is sending the finished PDF to Telegram via
 `scripts/pipeline/send_telegram.py`. Set it up once:
 
 1. Message **@BotFather** on Telegram, run `/newbot`, and copy the bot token
@@ -211,14 +281,19 @@ message on stderr) rather than silently skipping delivery — the `.md`/`.pdf`
 are still saved locally either way; Telegram delivery failing doesn't fail
 the report itself.
 
+In Codex, this step runs only with explicit Telegram-delivery authorization
+(existing authorization is reused). Having the credential file does not by
+itself enable sending. See `reference/agent_runtime.md` inside the skill.
+
 ## Usage
 
-`report-generator` is invoked explicitly via
+In Codex, invoke `$report-generator <argument>` or select the skill; the same
+argument modes below apply. In Claude, `report-generator` is invoked explicitly via
 `/research-advisory:report-generator <argument>` or `/report-generator
 <argument>` — it does not auto-trigger from a plain-language mention of a
 company in conversation (see the skill's own `SKILL.md` frontmatter). The
 argument is a free-text company name/ticker plus optional intent words that
-tell Claude which of four things you mean:
+tell the agent which of four things you mean:
 
 **1. Generate a report for a new company** — full pipeline, first run:
 
@@ -248,7 +323,7 @@ are never wiped, from-scratch or not):
 /report-generator ignore the cache and redo <Company Name>
 ```
 
-**4. Invoking without a company name** — Claude won't guess or silently reuse
+**4. Invoking without a company name** — the agent won't guess or silently reuse
 a company from earlier in the conversation; it asks which company you mean
 before doing anything else.
 
@@ -268,7 +343,7 @@ below.
 
 ```mermaid
 flowchart TD
-    A[User prompt] --> B[LLM - Claude]
+    A[User prompt] --> B[Agent - Claude or Codex]
     B --> C["Procedural memory: SKILL.md"]
     subgraph PIPE["Three-step pipeline"]
         direction LR

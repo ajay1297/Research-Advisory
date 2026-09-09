@@ -2,13 +2,17 @@
 name: report-generator
 description: Generates the visual investment-thesis PDF report pipeline for an Indian
   listed company (concall transcript, investor presentation, annual report,
-  screener.in data). Invoke explicitly via /research-advisory:report-generator or /report-generator — not
+  screener.in data). Invoke explicitly in Codex via $report-generator or in Claude via
+  /research-advisory:report-generator or /report-generator — not
   intended to auto-trigger from plain-language mentions of a company.
 ---
 
 # Report Generator
 
-This pipeline generates one company's report at a time — skip straight to Step 1.
+This pipeline generates one company's report at a time. Read
+[agent_runtime.md](reference/agent_runtime.md) once for the current host's tool,
+path, and permission conventions, then start Step 1. The same pipeline runs in
+Claude and Codex.
 
 Produces a **visual PDF** (metric cards, a color-coded timeline, and dense data
 tables — tables are the default for anything with real numbers; charts are opt-in, not
@@ -18,7 +22,7 @@ per-section formatting rules live in three reference files: `reference/report_fo
 (cover, Company Summary, Value Chain Positioning, Situation Classification, universal
 rules), `reference/report_sections.md` (the eighteen sections after the outlook), and
 `reference/report_assembly.md` (PDF build mechanics) — these are the single source of
-truth for report structure, not this file.** See `examples/Sterlite_Technologies_report.md` for
+truth for report structure, not this file.** Use `reference/report_format.md` for
 the outlook-section style.
 
 **Where the rest of the pipeline lives — this file is the entry point and map, not
@@ -98,8 +102,9 @@ on one of these steps.**
 
 ## Interpreting the slash-command argument
 
-Invoked via `/research-advisory:report-generator <argument>` or `/report-generator
-<argument>` — not auto-triggered from plain conversation (see frontmatter). The
+Invoked in Codex via `$report-generator <argument>`, or in Claude via
+`/research-advisory:report-generator <argument>` or `/report-generator <argument>`
+— not auto-triggered from plain conversation (see frontmatter). The
 argument is a free-text company name/ticker plus optional intent words; what those
 intent words mean:
 
@@ -149,4 +154,4 @@ Do not read `reference/report_format.md`, `reference/report_sections.md`,
 `pipeline/step2_synthesize.md`,
 `pipeline/step3_memorize.md`, or `reference/rules_and_validation.md` in full
 until you actually need them (i.e. read each step file only when you're on that
-step). Read `examples/Sterlite_Technologies_report.md` once, when drafting.
+step). Read `reference/report_format.md` when drafting the outlook.

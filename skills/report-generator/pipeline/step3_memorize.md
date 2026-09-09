@@ -71,6 +71,11 @@ Save/update `~/.report-generator/research_cache/<company_slug>/quotes.json`, `bu
 
 ## Deliver to Telegram
 
+**Codex:** apply `reference/agent_runtime.md`'s delivery authorization rule first.
+Without explicit authorization, finish with local file links and state that
+Telegram was not sent. With authorization (or on the existing Claude path), use
+the following post-verification step.
+
 **Last action of every run, after all `verify_report.py` checks pass and both `.md`
 and `.pdf` are confirmed on disk — never before.** Run:
 

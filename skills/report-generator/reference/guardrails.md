@@ -61,12 +61,12 @@ it's trying to accomplish:
   verbatim into the drafted report. Run this against every broker source used this
   run before delivery — enforces the "paraphrase, don't reproduce at length" rule
   from the Broker/agency research reports section mechanically.
-- **Sandbox network boundary** — no raw `curl`/`requests`/`urllib` against arbitrary
-  domains (see "Sandbox constraint" in `reference/data_sources.md`); all fetching
-  goes through the platform's own web tools. This is enforced by the sandbox itself
-  (a real call will 403), not by this script — it's an execution boundary that
-  doesn't need a separate deterministic check because the environment already
-  refuses it.
+- **Sandbox network boundary** — use the current host's permitted tools and
+  approval flow (see `reference/agent_runtime.md` and "Sandbox constraint" in
+  `reference/data_sources.md`). The original Claude sandbox blocked arbitrary
+  shell downloads; Codex permissions vary by session. Never bypass a denied
+  action or assume a particular domain is allowed. This is a host-enforced
+  execution boundary, not a scripted report check.
 - **One-retry-per-stuck-source limit** — bounds runaway retry loops against a source
   that isn't going to resolve (`reference/rules_and_validation.md`'s Token discipline
   section) — a judgment-call

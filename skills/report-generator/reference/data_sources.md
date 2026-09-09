@@ -104,6 +104,12 @@ independent filing").
 
 ## Sandbox constraint
 
+**Host-specific:** the observations below describe the original Claude sandbox.
+In Codex, use `reference/agent_runtime.md` for tool mappings and the session's
+actual network permissions. A web open/fetch result does not necessarily save a
+binary PDF to disk; verify the local file before extraction. The historical 10MB
+fetch limit below is also tool-specific, not a universal Codex limit.
+
 The shell sandbox's outbound network is allowlisted — raw `curl`/`requests` calls to
 screener.in, company IR pages, and `www.bseindia.com` fail with a proxy 403. **Never
 write a Python fetch script against those domains.** Two confirmed exceptions, both

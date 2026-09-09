@@ -1,0 +1,20 @@
+{
+  "name": "research-advisory",
+  "version": "1.0.0",
+  "description": "Indian equity research reports from exchange filings, financial data, and industry research. Portfolio analysis is a placeholder.",
+  "author": {"name": "ajay1297"},
+  "repository": "https://github.com/ajay1297/Research-Advisory",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Research Advisory",
+    "shortDescription": "Research Indian listed companies",
+    "longDescription": "Generate and refresh company research with source-backed outlooks, financial and governance analysis, persistent research histories, and verified Markdown and PDF reports. Requires Python and local PDF tooling. Portfolio analysis is not yet implemented.",
+    "developerName": "ajay1297",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "Use $report-generator to research TD Power Systems.",
+      "Use $report-generator to refresh my existing company report."
+    ]
+  }
+}

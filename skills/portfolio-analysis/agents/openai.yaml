@@ -1,0 +1,5 @@
+interface:
+  display_name: "Portfolio Analysis (Not Implemented)"
+  short_description: "Placeholder for future portfolio research"
+policy:
+  allow_implicit_invocation: false
