@@ -173,7 +173,7 @@ unless the new concall/presentation mentions a change.
 **What does need a fresh look every quarter**: the Near/Medium/Long Term outlook,
 Financial Performance Summary (append the new row, don't rebuild the table), Order
 Book, Capacity Utilization, the Capex/Milestones timeline (append only), Valuation,
-Technical Snapshot (always stale, always refresh), and the Promoter/Governance
+Technical Analysis (always stale, always refresh), and the Promoter/Governance
 sub-sections — and even those get a new *entry* appended only if something actually
 happened.
 

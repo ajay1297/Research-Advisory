@@ -27,7 +27,8 @@ file.
 | **Industry/macro context** (tailwinds, headwinds, sector trends) | **`WebSearch`** |
 | **Bulk & block deals** | **BSE** (`scripts/helpers/bulk_block_deals.py`) |
 | **Company social posts** | LinkedIn / X directly |
-| **Everything else** (ratios, shareholding history, peers, technicals) | screener.in, Trendlyne/Tijori as fallback |
+| **Daily prices and published moving averages** | A connected market-data tool, or a user-supplied CSV (see "Daily price history" below) |
+| **Everything else** (ratios, shareholding history, peers) | screener.in, Trendlyne/Tijori as fallback |
 
 `WebSearch` isn't a source of facts in its own right for the BSE rows — it's the
 lookup tool used to *locate* something. Anything found via news or an aggregator is
@@ -223,6 +224,32 @@ investor presentation you're fetching regardless (which usually restates the ful
 and segment splits), or a secondary quote aggregator for just the one missing figure
 (price/market cap/52-week range).
 
+## Daily price history
+
+Feeds `scripts/helpers/technical_analysis.py`. It needs split-adjusted daily
+`date,open,high,low,close,volume` rows: **at least 200 sessions, ideally a full year or
+more**, ending at the latest session. In order of preference:
+
+1. **A market-data tool connected to this session.** With TheWrap: `price_history`
+   (`bars: daily`, `period: 1y`, `limit: 750`) for the rows, and `company_technicals` for
+   the published 50/200-day averages and stage. Also fetch weekly bars (`period: 3y`,
+   `limit: 160`), monthly bars (`period: 5y`, `limit: 60`) and the `Nifty 500` daily closes. Take the "50-day average" and "200-day
+   average" rows, not the EMA rows.
+2. **A CSV the user supplies**, such as a historical-price export from NSE or BSE. Check
+   whether it is split-adjusted; the script warns when a jump looks like a split.
+3. **Neither available**: use the fallback table in `reference/report_sections.md`'s
+   "Technical Analysis" section and disclose the gap.
+
+Save the rows verbatim to `~/.report-generator/sources/<company_slug>/prices_daily.csv`,
+with `prices_weekly.csv`, `prices_monthly.csv` and `index_nifty500.csv` beside it.
+Copy every row; the script rejects impossible or duplicate bars, and the check against
+the published averages catches most missing ones. Take the reference averages from the
+provider, never from your own arithmetic, or the validation is circular.
+
+**Don't script these:** screener.in's chart endpoint (its robots.txt disallows `?q=`
+URLs), BSE's price-graph API (returns 403) and Yahoo's chart API (returns 429). Checked
+2026-12-26. `api.bseindia.com` working for announcements doesn't extend to prices.
+
 ## Bulk & Block Deals
 
 A standing check every run, same recency discipline as credit ratings. This is one of
@@ -278,7 +305,7 @@ covers the company, and say so explicitly if genuinely none does.
   a cached entry goes stale silently. "Checked, no action in the last 6 months" is a
   legitimate finding; skipping the check isn't.
 - Rating rationales are point-in-time — state the rationale's own date next to the
-  rating, same staleness discipline as the Technical Snapshot.
+  rating, same staleness discipline as Technical Analysis.
 
 ## Broker / agency research — `WebSearch`, and respect the copyright boundary
 
@@ -428,13 +455,11 @@ don't attempt audio transcription — no such tool here; note the gap.
 
 ## Secondary aggregators (Trendlyne, Tijori, MoneyWorks4Me)
 
-For a computed statistic no filing discloses — median PE, moving averages, RSI,
-support/resistance. Check screener.in first, then these. If two sources diverge by more
+For a computed statistic no filing discloses — median PE, or moving averages
+and RSI when no daily prices are available. Check screener.in first, then these. If two sources diverge by more
 than a couple of points, report the range and cite both rather than picking one; if
 none publish it, say so rather than computing your own from a partial price series.
-**Always record the as-of date** — this data goes stale fast. No reliable free
-historical-OHLC API is reachable here, so get a pre-computed summary rather than
-hand-rolling indicators.
+**Always record the as-of date** — this data goes stale fast.
 
 Retail-broker quote pages (ICICI Direct, Alice Blue, Finology Ticker) and company-data
 aggregators (Alpha Spread, Tracxn) sit in the same tier — fine for a cross-check,

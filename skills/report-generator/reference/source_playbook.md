@@ -534,10 +534,11 @@ relevant than an arbitrary screener.in peer-set cutoff.
   as the "customer's own guidance" check above; this section doesn't need a full report
   on each peer, just enough to fill the comparison table's cells.
 
-## Technical snapshot
+## Technical analysis
 
-Fetch mechanics (which sites, escalation pattern) in `reference/data_sources.md`.
-Always record the as-of date next to the numbers — this section goes stale fast.
+Prices and reference averages: `reference/data_sources.md`'s "Daily price history"
+section. Refetch both on every run that redrafts the report, since levels go stale in
+days, and take them from the same session so the DMA validation is like for like.
 
 ## Promoter / governance track record
 

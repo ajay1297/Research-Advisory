@@ -2,4 +2,6 @@
 pdfplumber
 weasyprint
 rank-bm25
-# Optional: matplotlib for charts; reportlab for the legacy PDF fallback.
+# Technical Analysis momentum table and arithmetic check. Prebuilt wheels, no compiler.
+TA-Lib>=0.8.4
+# Optional: matplotlib for charts, including the Technical Analysis price chart; reportlab for the legacy PDF fallback.

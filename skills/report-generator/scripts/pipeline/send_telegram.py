@@ -64,6 +64,8 @@ def build_multipart(fields, file_field, file_path):
 
 
 def send_document(pdf_path, caption=None):
+    # A quoted "~/..." argument reaches us unexpanded by the shell.
+    pdf_path = os.path.expanduser(pdf_path)
     if not os.path.isfile(pdf_path):
         raise SystemExit(f"send_telegram: file not found: {pdf_path}")
 

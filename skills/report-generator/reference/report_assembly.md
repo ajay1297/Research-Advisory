@@ -42,6 +42,28 @@ kind of breakdown they're looking at). Only render the pie if the relevant basis
 actually disclosed in a form with clean percentage/proportional splits summing sensibly
 to ~100% — don't force a pie onto a partial or non-exhaustive breakdown.
 
+**Third standing exception: Technical Analysis always carries its price chart** alongside
+the tables, since trendlines can't be read from a table. It goes straight after Situation
+Classification, before Near Term. `technical_analysis.py --chart`
+draws it; `--json` holds the same wording as the markdown, so build the section from it:
+
+```python
+import json
+t = json.load(open('technicals.json'))['sections']
+body += section('Technical Analysis')
+body += flag_list([f'<b>{esc(k)}</b>: {esc(v)}' for k, v in t['summary']], kind='')
+body += chart_block('technicals.png', 'Daily close, 50/200 DMA, levels, trendlines and ratio to index')
+for title, headers, rows in t['tables']:
+    body += subsection(title) + data_table(headers, rows)
+body += subsection('Risk management rules')
+body += flag_list([f'<b>{esc(k)}</b>: {esc(v)}' for k, v in t['rules']], kind='')
+title, headers, rows = t['sizing']
+body += subsection(title) + data_table(headers, rows) + para(esc(t['sizing_note']))
+body += para(esc(t['footer']), note=True)
+```
+
+If matplotlib can't be installed, keep the tables, drop the chart and say so.
+
 Narrative sections (Company Summary,
 Situation Classification, Investment Thesis Summary, Key Risks) stay as text/
 `flag_list()`. **Marquee & Niche Customers and Manufacturing Locations & Physical
@@ -91,7 +113,7 @@ spanning a page boundary normally is preferable to guaranteed dead space, every 
 
 ```python
 import sys
-sys.path.insert(0, '<skill_dir>/scripts')
+sys.path.insert(0, '<skill_dir>/scripts/helpers')
 from charts import revenue_profit_chart, quarterly_trend_chart, shareholding_chart, \
     before_after_chart, donut_chart, pie_chart, line_compare_chart
 from html_helpers import *
@@ -103,12 +125,12 @@ body += section('Company Summary')
 body += para('...')
 body += card_grid([('Market cap', 'Rs X Cr', ''), ('Price', 'Rs Y', ''), ...])
 # ... Value Chain Positioning, flow_diagram(), Situation Classification,
-#     Near/Medium/Long Term outlook, sections 1-19 ...
+#     Technical Analysis, Near/Medium/Long Term outlook, sections 1-3 ...
 body += section('Financial Performance Summary')
 revenue_profit_chart('rp.png', years, revenue, profit)
 body += chart_block('rp.png', 'Annual revenue and net profit. Source: screener.in')
 body += data_table(['Year', 'Revenue', 'YoY %', 'PBT', 'PAT', 'PAT margin %'], rows)
-# ... through section 19 (Sources) ...
+# ... through section 17 (Sources) ...
 
 html = render(body, '<skill_dir>/assets/report_style.css')
 open('report.html', 'w').write(html)

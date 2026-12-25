@@ -7,7 +7,7 @@ check named below, tested against real report runs, not written and left unverif
 **Always invoke it as `python3 scripts/pipeline/verify_report.py <subcommand>`** — that
 entry point is the whole CLI. The checks themselves live beside it in
 `scripts/pipeline/verify/`, split by the same three tiers this file uses (`core.py`,
-`inputs.py`, `execution.py`, `output.py`, plus `recency.py` for the five
+`inputs.py`, `execution.py`, `output.py`, plus `recency.py` for the six
 sweep-freshness checks); each declares its own arguments via a `@check(...)`
 decorator, so adding a check means one decorated function, not a parser edit. Only
 `verify_report.py`'s `ORDER` tuple needs to know the new name.
@@ -207,6 +207,20 @@ mandatory before delivery:
   needs to be logged as performed with that caveat as the evidence (e.g. "searched
   broker forums, found only an unattributed REDUCE-rating mention with no traceable
   agency/date — not added"), not silently skipped.
+- **`shareholding <company_slug> [--months 6]`** — same recency check and same FAIL
+  rules as `announcements`/`deals` above, for the named public/non-promoter holders
+  sweep (`scripts/helpers/shareholding_pattern.py`; see `report_sections.md`'s
+  "Promoter / Governance Track Record" section). Log it every run as `--type
+  shareholding_sweep`; "no named holder this quarter" is valid evidence.
+- **`financials <report.md>`** — flags any Financial Performance Summary row where
+  some value columns are filled and others blank, usually a transcription gap since
+  results tables disclose these figures together. Growth columns are exempt. WARN
+  only: re-check the source for that period before leaving a blank.
+- **`technicals <report.md> [--max-age-days 7]`** — FAILs if the Technical Analysis
+  section is missing, isn't straight after Situation Classification, lacks any of its parts (200 DMA, support, resistance, trendline,
+  breakout, stage, multi-timeframe, momentum, relative strength, RSI, risk management rules,
+  position sizing, as-of date), or contains a DMA `MISMATCH`. WARNs if the prices are
+  older than the limit, or the 200 DMA isn't validated: disclose either one at delivery.
 - **`paragraphs <report.md> [--max-words 160]`** — flags any paragraph exceeding
   ~10 rendered lines (approximated as 160 words) anywhere in the report, by section.
   Per `report_format.md`'s "Paragraph length limit" rule, a paragraph this long

@@ -129,7 +129,7 @@ ORDER = (
     "scope", "reproduction",
     "quotes", "disclaimer", "filenames", "whitespace",
     "ratings", "announcements", "deals", "shareholding",
-    "paragraphs", "gaps", "financials", "social", "brokers",
+    "paragraphs", "gaps", "financials", "technicals", "social", "brokers",
 )
 
 

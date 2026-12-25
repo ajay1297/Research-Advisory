@@ -7,7 +7,8 @@ four chain together.
 
 **Format rules for every section (tables vs. bullets, what's mandatory, what's
 conditional) live in `reference/report_format.md` (the opening sections) and
-`reference/report_sections.md` (the eighteen sections after the outlook). Sourcing
+`reference/report_sections.md` (Technical Analysis and the seventeen sections
+after the outlook). Sourcing
 steps (which slide, which tab, which script call, which aggregator) live in
 `reference/source_playbook.md` — its section headings match these one-to-one.** This
 index exists so you can see the whole report's shape and each section's trigger
@@ -19,7 +20,9 @@ In order: **Company Summary** (never invent) · **Value Chain Positioning** (wit
 vertical flow diagram — check backward-integration depth explicitly, see
 `reference/report_format.md`'s backward-integration rule) · **Situation Classification** (a
 judgment call from what's already gathered — re-examine every regeneration, don't
-carry forward) · **Near/Medium/Long Term outlook** (verbatim-quoted bullets, each with
+carry forward) · **Technical Analysis** (`technical_analysis.py` on daily prices: validated DMAs with the 200 DMA as
+primary, support/resistance, trendlines, breakouts, stage, multi-timeframe, momentum,
+relative strength, risk rules and position sizing; tables, never prose) · **Near/Medium/Long Term outlook** (verbatim-quoted bullets, each with
 a status pointer logged via `guidance_tracker.py add-guidance` — `--supersedes-id`
 when a later concall revises an earlier item) · **Marquee & Niche Customers** (bullet
 list; if a named customer is itself publicly listed on any exchange, check its last 4
@@ -43,8 +46,7 @@ research** (uploaded OR actively searched — inline `[BROKER_DDMMYYYY]` tags, n
 dedicated section, paraphrase never reproduce, never bypass a paywall) ·
 **Industry Tailwinds/Headwinds** ·
 **MOATs** (bullet points — entry barriers, IP/tech moat, product
-criticality, switching costs; never invent one sources don't support) · **Technical
-Snapshot** (table or bullets, never prose, normal body-text size) · **Promoter/
+criticality, switching costs; never invent one sources don't support) · **Promoter/
 Governance Track Record** — guidance reliability (`guidance_tracker.py report`) +
 shareholding trend table + **bulk & block deals** (`bulk_block_deals.py`, name only
 recognizable institutions/funds/AIFs/FIIs — never every counterparty — checked every

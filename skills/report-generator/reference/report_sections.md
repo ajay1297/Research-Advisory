@@ -1,15 +1,75 @@
-# Report Sections Spec (the eighteen sections after the outlook)
+# Report Sections Spec (Technical Analysis, plus the seventeen sections after the outlook)
 
 Universal rules (Title, Cover, Company Summary, Situation Classification, Value Chain
 Positioning, Bullet rules, Paragraph length limit, Sourcing discipline) are in
 `reference/report_format.md` — read that first. This file is the per-section spec for
-everything that comes after the Near/Medium/Long Term outlook. PDF build mechanics
+Technical Analysis and everything that comes after the Near/Medium/Long Term outlook. PDF build mechanics
 (which `html_helpers.py` function renders which section, chart-vs-table defaults) are
 in `reference/report_assembly.md`.
 
+## Technical Analysis (immediately after Situation Classification, before Near Term)
+
+**Computed from daily prices, then validated — the 200 DMA is the primary average.**
+Get the prices and the published reference averages per `reference/data_sources.md`'s
+"Daily price history" section, then run:
+
+```
+python3 scripts/helpers/technical_analysis.py <prices.csv> --source "<provider>" \
+    --ref-source "<provider>" --ref-date <YYYY-MM-DD> \
+    --ref-200dma <published> --ref-50dma <published> --ref-stage <1-4> \
+    --weekly <weekly.csv> --monthly <monthly.csv> --benchmark "Nifty 500=<index.csv>" \
+    --json <work_dir>/technicals.json --chart <work_dir>/technicals.png
+```
+
+It prints the whole section as markdown; paste it in unchanged. The method behind every
+item is in the script's docstring. The section always covers, in this order:
+
+- **Primary trend** from the 200 DMA: which side the close is on, how far, the average's
+  slope, the last crossing, and any 50/200 cross.
+- **Stage** (Weinstein 1-4) from the 30-week average. If the provider's stage differs,
+  the output says so; keep that sentence rather than picking the nicer answer.
+- **Moving averages** (200, 100, 50, 20) with a Validation column.
+- **Multi-timeframe analysis**: monthly, weekly and daily trend with RSI for each, and
+  whether the three agree.
+- **Momentum and trend strength**: ADX, MACD, Supertrend and money flow from TA-Lib, plus
+  ATR. If TA-Lib is missing, install it from `requirements.txt` first; only if that fails
+  publish the "Not available" row and disclose it.
+- **Relative strength**: ratio to the Nifty 500 (add the sector index with a second
+  `--benchmark` when available), its trend, and relative returns. The ratio line is the
+  bottom panel of the chart.
+- **Support and resistance**, up to three of each, with touches and last-tested date.
+- **Trendlines**, one support and one resistance, intact or broken and when.
+- **Breakouts and breakdowns**, with volume confirmation and whether they held.
+- **Risk management rules**: the user's six standing rules, with the measurable ones
+  applied to this stock (distance above support, where the 20-week EMA is).
+- **Position sizing**, as a percent of capital: capital at risk ÷ distance to the stop.
+  Rows are the two nearest supports and the 20-week EMA; columns are the risk levels.
+  A stop under 1x ATR away gets no size: noise would hit it, and the formula would say 100%.
+
+Rules:
+
+- **`MISMATCH` (exit code 2) blocks the section.** Find the cause first: a mis-copied or
+  missing bar, an unadjusted split, or a reference that is an EMA. Never drop the
+  reference or widen `--tolerance` just to get past it.
+- **`Unverified` may be published, but stays labelled as such.** A 200 DMA is only
+  "validated" against a published *simple* average for the same session.
+- Fewer than 200 sessions (a recent listing) means no 200 DMA. Say so; never offer a
+  shorter average in its place.
+- **If no daily prices were obtainable this run**, keep the heading, an "As of
+  YYYY-MM-DD" line and the same items as a `Metric | Value | As of` table, using pre-computed values from an aggregator and "Not
+  reliably sourced this run" for the rest. Don't estimate levels, trendlines or a stage
+  by eye.
+- **Sizing is arithmetic, not advice.** Keep every row and risk column; never single one
+  out as the right one, and never turn "within the limit" into a reason to buy. Pass
+  `--capital-risk-pct`, `--buy-price`, `--stop` or `--max-support-gap` (default 10%) only
+  with numbers the user gave. Never ask for or record the user's actual capital.
+- Otherwise describe what price has done. No buy/sell calls and no price targets.
+- Tables and bullets only, never prose paragraphs. In the PDF, build it from
+  `technicals.json` as shown in `reference/report_assembly.md`, with the chart.
+
 ## Sections after the Near/Medium/Long Term outlook
 
-Append these eighteen sections, in this order, after Long Term. Each is conditional — skip
+Append these seventeen sections, in this order, after Long Term. Each is conditional — skip
 a section entirely (don't print an empty heading) if the underlying input isn't
 available, and say so in one line rather than silently omitting it (the sole exception
 is section 3, CDMO Pipeline, which is omitted with no mention at all for a non-CDMO
@@ -183,7 +243,7 @@ as a markdown table**: `As-of Date | Order Book (INR cr) | Basis (standalone/
 consolidated/JV, if the company discloses more than one) | Composition (by order
 type or end-market, if disclosed) | Source`. The order book is a point-in-time
 snapshot, not a period figure — always state its as-of date next to the number, the
-same staleness discipline as the Technical Snapshot and Total Addressable Market
+same staleness discipline as Technical Analysis and Total Addressable Market
 sections.
 
 If the company discloses order book on more than one basis for the same date (e.g.
@@ -573,32 +633,7 @@ this company, say so plainly for that bullet rather than manufacturing one — a
 can have a real moat on IP/technology while having weak switching costs, and the section
 should reflect that honestly rather than presenting a uniformly strong picture.
 
-### 13. Technical Snapshot
-
-Pull, don't compute — get the trend/moving-average/RSI/support-resistance summary from
-a technicals-focused source (see source_playbook.md) rather than deriving indicators
-from raw OHLC data. State the data-as-of date. Cover: current price, 52-week high/low,
-trailing P/E, trend versus 50/200-day moving averages, RSI reading and what it implies
-(overbought/neutral/oversold), nearest support and resistance. Always timestamp this
-section since it goes stale within days — flag that explicitly if the report is more
-than a week old.
-
-**Table or bullet points — never a prose paragraph, in either the `.md` or the PDF.**
-This section is a scannable metric dump, not a narrative, so the markdown deliverable
-itself must use a markdown table (`Metric | Value | As of`) or a bullet list, one
-metric per row/bullet — the same discipline the rest of this spec applies to Order
-Book, Segment-wise Performance, and Capacity Utilization. **In the visual PDF, lead
-with a `data_table()`** — `Metric | Value | As of`, one row per metric (Price, 52-Week
-High, 52-Week Low, Trailing P/E, Moving Averages, RSI, Support/Resistance) — this is
-the default format, not a paragraph. If a specific metric (moving averages, RSI,
-support/resistance) genuinely wasn't sourced this run, put "Not reliably sourced this
-run" as its value rather than omitting the row or guessing a number. It's fine to
-follow the table with one short `para()` (normal body text, not the small italic
-`.note` style — this section has real numbers a reader needs to read comfortably)
-giving context on the 52-week range and the staleness caveat, but the metrics
-themselves belong in the table/bullets, not folded into that closing sentence.
-
-### 14. Promoter / Governance Track Record
+### 13. Promoter / Governance Track Record
 
 Sourced from `scripts/helpers/guidance_tracker.py`'s output (see `pipeline/step2_synthesize.md`'s workflow). Show a
 short table or list of the last 6 quarters (the framework's standard sourcing-depth
@@ -730,7 +765,7 @@ as "resolved" or "closed." Like Fund Raises and Credit Rating, this is not
 lookback-limited — an old case with a live appeal window is exactly the kind of thing
 this section exists to surface, however long ago it originated.
 
-### 15. Investment Thesis Summary
+### 14. Investment Thesis Summary
 
 **Bullet points by default — `flag_list(kind='bull')` in the visual PDF, markdown
 bullets in the `.md`** — not a prose paragraph. Each bullet is one specific, falsifiable
@@ -760,7 +795,7 @@ three or four for the appearance of thoroughness. It's fine to close with one sh
 tempering paragraph (not a bullet) naming the factor(s) that keep the thesis from being
 fully de-risked — that synthesis reads more naturally as prose than as a bullet.
 
-### 16. Key Risks (Red Flags / Bear Case)
+### 15. Key Risks (Red Flags / Bear Case)
 
 3-5 bullets (`flag_list(..., kind='bear')` in the visual PDF) covering whichever of
 these actually apply, sourced from the concall, filings, or industry context gathered
@@ -781,10 +816,10 @@ above — never invented:
 
 **This section is mandatory even in a strongly positive report** — a bullish Investment
 Thesis Summary does not excuse a thin Key Risks section. If the company is genuinely
-troubled, this section (not section 16) should dominate the report, and the Verdict
+troubled, this section (not the Investment Thesis Summary) should dominate the report, and the Verdict
 below should say so plainly.
 
-### 17. Verdict
+### 16. Verdict
 
 `verdict_box()` in the visual PDF (a short highlighted paragraph in the markdown
 deliverable) — one or two honest sentences: the situation classification (see
@@ -802,7 +837,7 @@ overlong paragraph into bullets here — a bulleted Verdict undermines the one-l
 closing-statement purpose this section exists for, unlike every other section where
 bullets are the default.
 
-### 18. Sources
+### 17. Sources
 
 `sources_list()` in the visual PDF (a numbered, hyperlinked list in the markdown
 deliverable) — every URL cited anywhere in the report, numbered, each with a short note

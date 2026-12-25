@@ -7,7 +7,7 @@ chart_block()).
 These return HTML strings — assemble a per-company report by concatenating
 them inside a page template, then render with WeasyPrint:
 
-    import sys; sys.path.insert(0, '<skill_dir>/scripts')
+    import sys; sys.path.insert(0, '<skill_dir>/scripts/helpers')
     from html_helpers import *
     body = cover(...) + section('2. Business overview') + ...
     html = render(body, '<skill_dir>/assets/report_style.css')

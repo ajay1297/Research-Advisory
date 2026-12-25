@@ -12,13 +12,15 @@ Keep the visual language consistent across reports:
 
 Usage from the report-drafting step (see reference/report_format.md's
 "Assembly" section):
-    import sys; sys.path.insert(0, '<skill_dir>/scripts')
+    import sys; sys.path.insert(0, '<skill_dir>/scripts/helpers')
     from charts import revenue_profit_chart, quarterly_trend_chart, \
         shareholding_chart, before_after_chart, donut_chart, line_compare_chart
 
 Install note: matplotlib is not bundled with this plugin — install once with
 `pip install matplotlib --break-system-packages` if missing.
 """
+
+from datetime import date
 
 import matplotlib
 matplotlib.use('Agg')
@@ -236,6 +238,60 @@ def line_compare_chart(path, periods, series_dict, ylabel='', figsize=(9.2, 2.8)
     _clean_axes(ax)
     ax.tick_params(axis='x', rotation=45)
     plt.tight_layout()
+    plt.savefig(path, transparent=True, bbox_inches='tight', pad_inches=0.05)
+    plt.close(fig)
+    return path
+
+
+def technical_chart(path, bars, dma50, dma200, result, figsize=(9.2, 4.2)):
+    """
+    Daily close with 50/200 DMA, nearest support/resistance, trendlines and breakout
+    markers over a volume panel, plus a ratio-to-index panel when there is one. `result` is technical_analysis.analyse()'s dict;
+    that script calls this via --chart, so it isn't normally called directly.
+    """
+    x = [b['date'] for b in bars]
+    ratios = [q for q in result.get('relative', []) if q.get('ratio')]
+    heights = [5, 1] + ([1.7] if ratios else [])
+    if ratios:
+        figsize = (figsize[0], figsize[1] * 1.25)
+    fig, axes = plt.subplots(len(heights), 1, figsize=figsize, dpi=200, sharex=True,
+                             gridspec_kw={'height_ratios': heights, 'hspace': 0.08})
+    ax, vol = axes[0], axes[1]
+    ax.plot(x, [b['close'] for b in bars], color=NAVY, linewidth=1.3, label='Close')
+    for series, color, width, label in ((dma200, RED, 1.8, '200 DMA'), (dma50, AMBER, 1.0, '50 DMA')):
+        pts = [(d, v) for d, v in zip(x, series) if v is not None]
+        if pts:
+            ax.plot(*zip(*pts), color=color, linewidth=width, label=label)
+    for levels, color, name in ((result['support'], TEAL, 'S'), (result['resistance'], PURPLE, 'R')):
+        for lv in levels[:2]:
+            ax.axhspan(lv['low'], lv['high'], color=color, alpha=0.10, linewidth=0)
+            ax.axhline(lv['price'], color=color, linewidth=0.7, linestyle=':')
+            ax.annotate(f"{name} {lv['price']:,.0f}", (1.005, lv['price']), color=color,
+                        xycoords=('axes fraction', 'data'), fontsize=7, va='center')
+    for i, t in enumerate(result['trendlines']):
+        s = t['start_index']
+        ax.plot([x[s], x[-1]], [t['start_price'], t['value_now']], color=GRAY, linewidth=1.1,
+                linestyle='--', label='Trendlines' if i == 0 else None)
+    close_on = {str(b['date']): b for b in bars}
+    for kind, marker, color in (('Breakout', '^', TEAL), ('Breakdown', 'v', RED)):
+        ev = [close_on[e['date']] for e in result['breakouts'][-4:] if e['type'] == kind]
+        if ev:
+            ax.scatter([b['date'] for b in ev], [b['close'] for b in ev], marker=marker,
+                       color=color, s=34, zorder=5, label=kind)
+    vol.bar(x, [b['volume'] / 1e5 for b in bars], color='#b9c6d3', width=1.0)
+    vol.set_ylabel('Vol (lakh)', fontsize=7)
+    ax.set_ylabel('Price (₹)', fontsize=8)
+    ax.legend(loc='upper left', fontsize=7, frameon=False, ncol=3)
+    if ratios:
+        rel = axes[2]
+        for q, color in zip(ratios, (NAVY, PURPLE, GRAY)):
+            rel.plot([date.fromisoformat(d) for d in q['dates']], q['ratio'], color=color,
+                     linewidth=1.1, label=f"Ratio to {q['name']} (start = 100)")
+        rel.axhline(100, color=GRAY, linewidth=0.6, linestyle=':')
+        rel.set_ylabel('Ratio', fontsize=7)
+        rel.legend(loc='upper left', fontsize=7, frameon=False)
+    for a in axes:
+        _clean_axes(a)
     plt.savefig(path, transparent=True, bbox_inches='tight', pad_inches=0.05)
     plt.close(fig)
     return path

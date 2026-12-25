@@ -1,10 +1,9 @@
 # Report Format Spec (universal rules + the report's opening)
 
-Fixed structure, modeled on the Sterlite Technologies example (`examples/Sterlite_Technologies_report.md`).
-Do not deviate from this structure unless the user explicitly asks for a different
+Fixed structure. Do not deviate from it unless the user explicitly asks for a different
 template. This file covers the report's opening (Title through Value Chain
-Positioning) and the rules that apply everywhere. The eighteen sections that follow
-the outlook are in `reference/report_sections.md`; PDF build mechanics are in
+Positioning) and the rules that apply everywhere. Technical Analysis and the seventeen
+sections that follow the outlook are in `reference/report_sections.md`; PDF build mechanics are in
 `reference/report_assembly.md`.
 
 ## Title
@@ -45,7 +44,7 @@ straight from the screener.in fetch already done for this section; don't compute
 anything new. This gives a reader the same orientation the paragraph does, but scannable
 in under five seconds — the same principle as the cover badge.
 
-## Situation Classification (immediately after Value Chain Positioning, before Near Term)
+## Situation Classification (immediately after Value Chain Positioning, before Technical Analysis)
 
 Before drafting the outlook sections, state plainly — from the evidence gathered so
 far, not from assumption — which broad situation the company is actually in right now.
@@ -79,6 +78,11 @@ Summary and MOATs elsewhere in this spec.
 A mix of two is fine (e.g. "cyclical, currently in a structural-growth phase of the
 cycle") if the evidence genuinely points that way — state both rather than picking one
 artificially.
+
+## Technical Analysis (immediately after Situation Classification, before Near Term)
+
+Spec and command are in `reference/report_sections.md`. It sits here so the reader sees
+where the price stands right after what situation the company is in.
 
 ## Value Chain Positioning (immediately after Company Summary, before Near Term)
 

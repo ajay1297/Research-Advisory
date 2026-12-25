@@ -6,6 +6,7 @@ but lives in recency.py since those five share one shape.
 import os
 import re
 import subprocess
+from datetime import date
 
 from .registry import check, Arg
 
@@ -338,6 +339,60 @@ def check_financials(report_path):
     print("PASS: no partially-filled rows found in Financial Performance Summary — "
           "every row is either fully populated or fully blank")
     return True
+
+
+@check("technicals", Arg("report_path"), Arg("--max-age-days", type=int, default=7))
+def check_technicals(report_path, max_age_days=7):
+    """Presence and freshness of the Technical Analysis section's required parts. The
+    arithmetic itself is checked by technical_analysis.py, which exits 2 on a DMA
+    mismatch; this catches a section published in spite of that, or hand-trimmed."""
+    print(f"=== technical-analysis check: {report_path} ===")
+    if not os.path.exists(report_path):
+        print(f"FAIL: {report_path} does not exist")
+        return False
+    with open(report_path, "r", errors="ignore") as f:
+        text = f.read()
+    m = re.search(r"^##\s*Technical Analysis\s*$(.*?)(?=^##\s|\Z)", text,
+                  re.MULTILINE | re.DOTALL)
+    if not m:
+        print("FAIL: no 'Technical Analysis' section")
+        return False
+    body = m.group(1)
+
+    ok = True
+    headings = re.findall(r"^##\s+(.+?)\s*$", text, re.MULTILINE)
+    at = next(i for i, h in enumerate(headings) if h.startswith("Technical Analysis"))
+    if at == 0 or not headings[at - 1].startswith("Situation Classification"):
+        print("FAIL: Technical Analysis must come straight after Situation Classification "
+              f"(it follows {headings[at - 1] if at else 'nothing'!r})")
+        ok = False
+    for part in ("200 DMA", "Support", "Resistance", "Trendline", "Breakout", "Stage",
+                 "Multi-timeframe", "Momentum", "Relative strength", "RSI", "Risk management rules",
+                 "Position sizing"):
+        if part.lower() not in body.lower():
+            print(f"FAIL: section never mentions {part!r} — include it, or state "
+                  f"'Not reliably sourced this run'")
+            ok = False
+    if "MISMATCH" in body:
+        print("FAIL: a moving average disagrees with its published reference — "
+              "resolve the price data before publishing")
+        ok = False
+    dma_row = next((ln for ln in body.split("\n") if ln.startswith("| 200 DMA")), "")
+    if "Validated" not in dma_row:
+        print("WARN: the 200 DMA is not validated against a published value — "
+              "disclose this at delivery")
+    as_of = re.search(r"as of\D{0,5}(\d{4}-\d{2}-\d{2})", body, re.IGNORECASE)
+    if not as_of:
+        print("FAIL: no 'As of YYYY-MM-DD' date in the section")
+        ok = False
+    else:
+        age = (date.today() - date.fromisoformat(as_of.group(1))).days
+        if age > max_age_days:
+            print(f"WARN: prices are {age} days old (> {max_age_days}) — refresh them, "
+                  f"or disclose the date at delivery")
+    if ok:
+        print("PASS: all Technical Analysis parts present")
+    return ok
 
 
 @check("paragraphs", Arg("report_path"), Arg("--max-words", type=int, default=160))

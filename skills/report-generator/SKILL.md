@@ -20,7 +20,7 @@ automatic, see `reference/report_assembly.md`) via WeasyPrint,
 alongside the markdown source of truth. **The full, authoritative section order and
 per-section formatting rules live in three reference files: `reference/report_format.md`
 (cover, Company Summary, Value Chain Positioning, Situation Classification, universal
-rules), `reference/report_sections.md` (the eighteen sections after the outlook), and
+rules), `reference/report_sections.md` (Technical Analysis and the seventeen sections after the outlook), and
 `reference/report_assembly.md` (PDF build mechanics) — these are the single source of
 truth for report structure, not this file.** Use `reference/report_format.md` for
 the outlook-section style.
@@ -39,7 +39,7 @@ consult while doing it* never live in the same folder:
   `verify_report.py`).
 - **`scripts/helpers/`** — everything called opportunistically from inside a step:
   the four trackers (guidance/rating/fundraise/litigation), `source_manifest.py`,
-  `capacity_utilization.py`, `bulk_block_deals.py`, `charts.py`, `html_helpers.py`,
+  `capacity_utilization.py`, `technical_analysis.py`, `bulk_block_deals.py`, `charts.py`, `html_helpers.py`,
   `semantic_search.py`, `check_reference_links.py`.
 
 The three steps and what each pulls in:

@@ -13,6 +13,7 @@ from .registry import check, Arg
 REQUIRED_REPORT_SECTIONS = [
     "Value Chain Positioning",
     "Situation Classification",
+    "Technical Analysis",
     "Near Term",
     "Medium Term",
     "Long Term",
@@ -24,7 +25,6 @@ REQUIRED_REPORT_SECTIONS = [
     "Valuation",
     "Industry Tailwinds",
     "MOATs",
-    "Technical Snapshot",
     "Promoter",
     "Investment Thesis Summary",
     "Key Risks",

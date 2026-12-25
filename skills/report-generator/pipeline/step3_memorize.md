@@ -44,10 +44,10 @@ judgment call for this.** Full checklist (what to run, in what order, and why ea
 check exists) is in `reference/guardrails.md` — read it now if this is your first
 run this session. Short version: `html` → render PDF → `pdf` → `report` →
 `sources` → `freshness` → `extraction` → `depth`, plus `quotes`/`disclaimer`/
-`filenames`/`whitespace`/`ratings`/`announcements`/`deals`/`social`/`paragraphs`/`gaps` before
-delivery, and a visual spot-check via `pdftoppm`. **Any FAIL is a stop-and-fix, not
-a note-and-continue.** Delete intermediate chart PNGs and `report.html` only after
-all checks pass; only the final PDF and `<Company_Name>_report.md` (never the
+`filenames`/`whitespace`/`ratings`/`announcements`/`deals`/`shareholding`/`social`/
+`brokers`/`paragraphs`/`gaps`/`financials`/`technicals` before delivery, and a visual spot-check
+via `pdftoppm`. **Any FAIL is a stop-and-fix, not a note-and-continue.** Delete
+intermediate chart PNGs and `report.html` only after all checks pass; only the final PDF and `<Company_Name>_report.md` (never the
 generic `report.md`/`report.pdf` — `filenames` checks exactly this) belong in
 `~/.report-generator/output/<company_slug>/`.
 
@@ -81,7 +81,7 @@ and `.pdf` are confirmed on disk — never before.** Run:
 
 ```
 python3 scripts/pipeline/send_telegram.py \
-  "~/.report-generator/output/<company_slug>/<Company_Name>_report.pdf" \
+  "$HOME/.report-generator/output/<company_slug>/<Company_Name>_report.pdf" \
   --caption "<Company Name> — investment thesis report"
 ```
 
@@ -110,12 +110,12 @@ reports were extracted whole. The manifest is what survives that deletion, so a
 document extracted but never logged is indistinguishable from one never fetched.
 
 The same call records **sweeps that found nothing** — `--type
-broker_sweep`/`deals_sweep`/`announcements_sweep`/`social` with `--status performed
---evidence "<what was searched and found, or 'nothing attributable'>"` (or `--status
-skipped --reason "..."`). `verify_report.py brokers`/`deals`/`announcements`/`social`
-FAIL if a sweep was never logged or its latest entry is stale — which is how "the
-check was skipped" stays distinguishable from "the check ran and came up empty," a
-distinction the report itself has to state either way.
+broker_sweep`/`deals_sweep`/`shareholding_sweep`/`announcement_sweep`/`social_media_check`
+with `--status performed --evidence "<what was searched and found, or 'nothing
+attributable'>"` (or `--status skipped --reason "..."`). `verify_report.py
+brokers`/`deals`/`shareholding`/`announcements`/`social` FAIL if a sweep was
+never logged or its latest entry is stale — which is how "the check was skipped" stays
+distinguishable from "the check ran and came up empty," a distinction the report itself has to state either way.
 
 **2. The tracker histories — durable records, appended once when first seen.**
 `rating_history.json`, `fundraise_history.json`, `litigation_history.json`. These are
