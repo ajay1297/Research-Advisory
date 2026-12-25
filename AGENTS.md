@@ -27,6 +27,13 @@ After changing skill docs, run:
 python3 -B skills/report-generator/scripts/helpers/check_reference_links.py
 ```
 
-Use the Codex plugin and skill validators when available. For Python changes,
-run focused checks for the affected behavior. Keep generated test artifacts
+After changing any script, run the tests (standard library only; nothing is
+downloaded or sent, and results go to temporary folders):
+
+```sh
+python3 -B -m unittest discover -s tests
+```
+
+Use the Codex plugin and skill validators when available. Add a test for
+behavior you change. Keep generated test artifacts
 outside the repository and do not modify users' existing research caches.

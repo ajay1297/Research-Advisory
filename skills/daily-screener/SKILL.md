@@ -71,7 +71,10 @@ ten companies' documents never share one context. For each:
    support when it is over 10% and the surveillance stage when there is one. State the
    surveillance status in the report's Key Risks too.
 4. Only after the report passes `verify_report.py` and is delivered (or saved, when delivery
-   isn't authorized): `PY -B S/scripts/screener.py done <ticker>`.
+   isn't authorized): `PY -B S/scripts/screener.py done <ticker>`, adding `--not-sent` when
+   delivery wasn't authorized. It re-checks the report, its Key Risks surveillance line and
+   the Telegram record, and leaves the pick `todo` if anything is missing. Fix what it names;
+   never edit the run file by hand.
 
 If one company fails, leave it `todo`, note why, and go on to the next. If a usage limit
 stops the run, the next run resumes from the `todo` rows; once a newer session has been

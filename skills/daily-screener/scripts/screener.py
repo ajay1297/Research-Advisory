@@ -8,7 +8,10 @@ Steps, run in this order (state lives in ~/.report-generator/market/):
     screener.py screen                  rank everything; write a shortlist
     screener.py finalize --figures FILE keep market cap >= 500 crore, pick the top 10
     screener.py reject CODE --reason R  drop a pick, promote the next in line
-    screener.py done CODE               mark a pick's report finished
+    screener.py done CODE [--not-sent]  mark a pick's report finished. Refused unless a PDF and
+                                        .md newer than the pick exist, pass verify_report.py,
+                                        and Telegram confirmed that exact PDF (--not-sent: the
+                                        user has not authorized delivery)
     screener.py status                  what is left to do
 
 `screen` exits 3 when the latest session was already fully processed (weekend, holiday, or
@@ -42,6 +45,7 @@ import os
 import re
 import sqlite3
 import statistics
+import subprocess
 import sys
 import time
 import urllib.error
@@ -49,7 +53,9 @@ import urllib.request
 from datetime import date, datetime, timedelta
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "report-generator", "scripts", "helpers"))
+REPORT_SCRIPTS = os.path.join(HERE, "..", "..", "report-generator", "scripts")
+sys.path[:0] = [os.path.join(REPORT_SCRIPTS, "helpers"), os.path.join(REPORT_SCRIPTS, "pipeline")]
+import send_telegram  # noqa: E402
 import technical_analysis as ta  # noqa: E402
 
 HOME = os.environ.get("REPORT_GENERATOR_HOME") or os.path.expanduser("~/.report-generator")
@@ -368,7 +374,8 @@ def make_pick(con, s):
             o, c = round(b["open"], 2), round(b["close"], 2)
             f.write(f"{b['date']},{o},{max(o, c, round(b['high'], 2))},{min(o, c, round(b['low'], 2))},"
                     f"{c},{b['volume']:.0f}\n")
-    return dict(s, slug=slug, prices=os.path.join(folder, "prices_daily.csv"), done=False)
+    return dict(s, slug=slug, prices=os.path.join(folder, "prices_daily.csv"), done=False,
+                picked_at=datetime.now().isoformat(timespec="seconds"))
 
 
 def show(run):
@@ -442,9 +449,46 @@ def reject(args):
     show(run)
 
 
+def report_problems(p, session):
+    """(problems, pdf) for a pick's saved report. No problems means it is fit to mark done."""
+    folder = os.path.join(HOME, "output", p["slug"])
+    names = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else [])
+                   if n.endswith("_report.pdf"))
+    if len(names) != 1:
+        return [f"expected one *_report.pdf in {folder}, found {len(names)}"], None
+    pdf = os.path.join(folder, names[0])
+    md = pdf[:-4] + ".md"
+    if not os.path.exists(md):
+        return [f"{md} is missing"], pdf
+    # Runs saved before picked_at existed fall back to the session date.
+    since = datetime.fromisoformat(p.get("picked_at") or session).timestamp()
+    old = [os.path.basename(f) for f in (pdf, md) if os.path.getmtime(f) < since]
+    if old:
+        return [f"{', '.join(old)} predates this pick, so the report was not refreshed"], pdf
+    checks = [("report", md), ("technicals", md), ("claims", md), ("disclaimer", md), ("gaps", md),
+              ("paragraphs", md), ("quotes", md, os.path.join(HOME, "sources", p["slug"])),
+              ("surveillance", md, "--status", p.get("surveillance") or "not checked"),
+              ("filenames", p["slug"]), ("whitespace", pdf)]
+    problems = []
+    for c in checks:
+        r = subprocess.run([sys.executable, "-B", os.path.join(REPORT_SCRIPTS, "pipeline", "verify_report.py"), *c],
+                           capture_output=True, text=True)
+        if r.returncode:
+            lines = [l for l in r.stdout.splitlines() if l.startswith("FAIL")] or r.stderr.splitlines()[-1:]
+            problems.append(f"check `{c[0]}`: {' / '.join(lines)[:300]}")
+    return problems, pdf
+
+
 def done(args):
     run = load_run()
     p = find_pick(run, args.code)
+    problems, pdf = report_problems(p, run["session"])
+    if pdf and not args.not_sent and not send_telegram.was_delivered(pdf):
+        problems.append("Telegram has no confirmed delivery of this exact PDF "
+                        "(--not-sent if the user has not authorized delivery)")
+    if problems:
+        raise SystemExit(f"ERROR: {p['ticker']} stays todo:\n  - " + "\n  - ".join(problems))
+    p["delivered"] = not args.not_sent
     p["done"], p["finished_at"] = True, datetime.now().isoformat(timespec="seconds")
     save_run(run)
     print(f"{p['ticker']} done, {len(pending(run))} left")
@@ -482,6 +526,7 @@ def main():
     a.set_defaults(fn=reject)
     a = sub.add_parser("done")
     a.add_argument("code")
+    a.add_argument("--not-sent", action="store_true", help="saved only; delivery was not authorized")
     a.set_defaults(fn=done)
     sub.add_parser("status").set_defaults(fn=status)
     args = p.parse_args()

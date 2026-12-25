@@ -43,10 +43,10 @@ verification on its own — see the mandatory check below.
 judgment call for this.** Full checklist (what to run, in what order, and why each
 check exists) is in `reference/guardrails.md` — read it now if this is your first
 run this session. Short version: `html` → render PDF → `pdf` → `report` →
-`sources` → `freshness` → `extraction` → `depth`, plus `quotes`/`disclaimer`/
+`sources` → `freshness` → `extraction` → `depth` → `scope`, plus `quotes`/`disclaimer`/
 `filenames`/`whitespace`/`ratings`/`announcements`/`deals`/`shareholding`/`social`/
-`brokers`/`paragraphs`/`gaps`/`financials`/`technicals` before delivery, and a visual spot-check
-via `pdftoppm`. **Any FAIL is a stop-and-fix, not a note-and-continue.** Delete
+`brokers`/`paragraphs`/`gaps`/`financials`/`technicals`/`surveillance`/`claims` before
+delivery, and a visual spot-check via `pdftoppm`. **Any FAIL is a stop-and-fix, not a note-and-continue.** Delete
 intermediate chart PNGs and `report.html` only after all checks pass; only the final PDF and `<Company_Name>_report.md` (never the
 generic `report.md`/`report.pdf` — `filenames` checks exactly this) belong in
 `~/.report-generator/output/<company_slug>/`.
@@ -89,7 +89,8 @@ Credentials (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) live in
 `~/.report-generator/telegram.env`, never in the plugin directory — the script loads
 them at runtime and fails loudly (non-zero exit, message on stderr) if that file is
 missing or the Telegram API doesn't confirm delivery, rather than silently skipping
-send. If it fails, tell the user directly in chat (don't retry silently or treat the
+send. It also refuses to send the same PDF twice; `--resend` only if the user asks for
+another copy. If it fails, tell the user directly in chat (don't retry silently or treat the
 run as incomplete-but-fine) — the `.md`/`.pdf` are still saved locally regardless of
 delivery outcome. On a multi-company run, send each company's PDF right after that
 company's own verify checks pass, not batched at the very end.

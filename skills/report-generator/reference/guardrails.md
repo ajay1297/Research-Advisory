@@ -50,9 +50,13 @@ Catch a bad input before it corrupts everything built on top of it:
 Bound what the pipeline is allowed to do while it's running, independent of what
 it's trying to accomplish:
 
-- **`scope <plugin_skill_dir> [--minutes N]`** — confirms no file under the skill's
-  own install directory (`skills/report-generator/`) was created or modified
-  recently. This skill must only ever write under `~/.report-generator/` — never
+- **`scope <plugin_skill_dir> --slug <company_slug> [--start]`** — confirms the run
+  changed no file under the skill's own install directory (`skills/report-generator/`).
+  Run it once with `--start` before any other work (Step 1a) to save a snapshot of the
+  files' contents, then without `--start` before delivery. Edits made before the run
+  began are not blamed on it. Never retake the snapshot mid-run to clear a FAIL. With no
+  snapshot from the last 48 hours it falls back to file times (`--minutes N`), which can't
+  tell earlier edits from the run's own. This skill must only ever write under `~/.report-generator/` — never
   inside its own plugin directory (a standing rule stated in `SKILL.md`'s "All
   working state and deliverables live outside this plugin directory" section);
   this check makes that mechanically verifiable instead of just stated.
@@ -217,10 +221,17 @@ mandatory before delivery:
   results tables disclose these figures together. Growth columns are exempt. WARN
   only: re-check the source for that period before leaving a blank.
 - **`technicals <report.md> [--max-age-days 7]`** — FAILs if the Technical Analysis
-  section is missing, isn't straight after Situation Classification, lacks any of its parts (200 DMA, support, resistance, trendline,
-  breakout, stage, multi-timeframe, momentum, relative strength, RSI, risk management rules,
+  section is missing, isn't straight after Situation Classification, lacks any of its
+  parts (200 DMA, support, resistance, trendline, breakout, stage, multi-timeframe, momentum, relative strength, RSI, risk management rules,
   position sizing, as-of date), or contains a DMA `MISMATCH`. WARNs if the prices are
   older than the limit, or the 200 DMA isn't validated: disclose either one at delivery.
+- **`surveillance <report.md> --status "ASM-LT 4"`** — FAILs unless Key Risks names the
+  exchange surveillance measure and its stage. Run it whenever the status is known; the
+  daily screener always passes it. `none` passes, and an unknown status is a WARN.
+- **`claims <report.md>`** — FAILs on second-hand wording ("press reports say",
+  "reportedly", "market sources") with no source in the same sentence. Name the source or
+  delete the sentence; don't just reword it as fact. It finds wording, not falsehood: an
+  unsourced claim stated as plain fact passes, so reports still need a human-style read.
 - **`paragraphs <report.md> [--max-words 160]`** — flags any paragraph exceeding
   ~10 rendered lines (approximated as 160 words) anywhere in the report, by section.
   Per `report_format.md`'s "Paragraph length limit" rule, a paragraph this long
@@ -236,6 +247,25 @@ mandatory before delivery:
   resolved and kept — the section is a list of what's still open, not a changelog.
   This is a mechanical FAIL, not a WARN, since the fix (delete the bullet) is
   unambiguous once a gap is actually closed elsewhere in the report.
+
+## Delivery and the daily screener
+
+Enforced by the scripts themselves, not by `verify_report.py` subcommands:
+
+- **`send_telegram.py`** records every attempt by the PDF's content and refuses to send the
+  same PDF twice. A lost connection counts as "may have arrived" and is refused too: check
+  the chat, and use `--resend` only if the user wants it again. It can't recognise a rebuilt
+  PDF as the same report.
+- **`screener.py update`/`screen`/`finalize`** stop on incomplete or stale price files,
+  too little history, or a market cap in the wrong unit, and drop stocks with an unexplained
+  price jump, thin trading, or a 200 DMA more than 1% from the published one.
+- **`screener.py done`** refuses unless the PDF and `.md` are newer than the pick, pass
+  `report`, `technicals`, `claims`, `disclaimer`, `gaps`, `paragraphs`, `quotes`,
+  `surveillance`, `filenames` and `whitespace`, and Telegram confirmed that exact PDF
+  (`--not-sent` when delivery wasn't authorized). The other checks still have to be run by
+  hand: `done` is a backstop, not a replacement.
+
+`tests/` at the repository root covers all of this; run it after changing any script.
 
 ## Also do a visual spot-check (not scripted)
 

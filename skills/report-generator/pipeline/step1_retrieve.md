@@ -19,6 +19,9 @@ every historical filing. BSE's announcements API is date-filtered at the source,
 the incremental sweep is a genuinely narrow API query, not a wide fetch that gets
 discarded client-side.
 
+Before anything else, save the write-scope snapshot that Step 3 compares against:
+`python3 scripts/pipeline/verify_report.py scope <this skill's directory> --slug <company_slug> --start`.
+
 1. Run `python3 scripts/pipeline/check_freshness.py <company_slug>` with the right
    flags for the request:
    - **From-scratch rebuild explicitly requested** (see `SKILL.md`'s "Interpreting

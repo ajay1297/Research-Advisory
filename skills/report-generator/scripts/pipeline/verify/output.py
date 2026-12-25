@@ -395,6 +395,87 @@ def check_technicals(report_path, max_age_days=7):
     return ok
 
 
+@check("surveillance", Arg("report_path"),
+       Arg("--status", required=True, help='e.g. "ASM-LT 4", "GSM 1", "none", "not checked"'))
+def check_surveillance(report_path, status):
+    print(f"=== exchange-surveillance disclosure check: {report_path} ({status}) ===")
+    if not os.path.exists(report_path):
+        print(f"FAIL: {report_path} does not exist")
+        return False
+    if status.strip().lower() == "none":
+        print("PASS: not under surveillance, nothing to disclose")
+        return True
+    found = re.findall(r"\b(ASM|GSM|ESM)(?:-\w+)?\s+(\d+)", status, re.IGNORECASE)
+    if not found:
+        print("WARN: surveillance status is unknown — disclose that at delivery")
+        return True
+    with open(report_path, "r", errors="ignore") as f:
+        text = f.read()
+    m = re.search(r"^##\s*Key Risks[^\n]*$(.*?)(?=^##\s|\Z)", text, re.MULTILINE | re.DOTALL)
+    lines = m.group(1).split("\n") if m else []
+    names = {"ASM": "additional surveillance", "GSM": "graded surveillance", "ESM": "enhanced surveillance"}
+    roman = {"1": "I", "2": "II", "3": "III", "4": "IV"}
+    ok = True
+    for kind, stage in found:
+        kind = kind.upper()
+        named = [ln for ln in lines if re.search(rf"\b{kind}\b|{names[kind]}", ln, re.IGNORECASE)]
+        if any(re.search(rf"\bstage[\s-]*({stage}|{roman.get(stage, stage)})\b", ln, re.IGNORECASE)
+               for ln in named):
+            print(f"PASS: Key Risks states {kind} stage {stage}")
+        else:
+            print(f"FAIL: Key Risks never says the stock is under {names[kind]} ({kind}) stage {stage}")
+            ok = False
+    return ok
+
+
+HEARSAY = re.compile(
+    r"\b(?:press|media|news|newspaper|market) reports?\b|\breportedly\b|\brumou?r(?:s|ed)?\b|"
+    r"\b(?:market|industry|unnamed|unconfirmed) sources\b|\bsources (?:say|said|suggest)\b|"
+    r"\baccording to (?:the )?(?:press|media|reports|sources)\b|"
+    r"\b(?:is|are|was|were) (?:widely )?(?:believed|understood|said) to\b|"
+    r"\b(?:some|many|several) (?:analysts|observers|experts)\b", re.IGNORECASE)
+# Status tags such as [Pending] and bare figures such as (18%) are not sources.
+CITED = re.compile(
+    r"\[(?!(?:pending|achieved|delivered|delayed|missed|on track|met)\b)[^\]]+\]|https?://|"
+    r"\([^)]*\b(?:source|(?:FY|CY)\d{2,4}|20\d{2})\b[^)]*\)", re.IGNORECASE)
+
+
+@check("claims", Arg("report_path"))
+def check_claims(report_path):
+    """Second-hand wording ("press reports say") with no source in the same sentence.
+
+    It finds the wording, not the truth: a sourced claim can still be wrong, and an
+    unsourced one phrased as plain fact is not caught here."""
+    print(f"=== unsourced second-hand claim check: {report_path} ===")
+    if not os.path.exists(report_path):
+        print(f"FAIL: {report_path} does not exist")
+        return False
+    with open(report_path, "r", errors="ignore") as f:
+        lines = f.read().split("\n")
+    section, hits = "", []
+    for line in lines:
+        if line.startswith("## "):
+            section = line[3:].strip()
+        if re.match(r"(Sources|Sourcing Gaps)", section, re.IGNORECASE):
+            continue
+        if line.startswith("|"):
+            parts = [line]  # a table row carries its source in its own column
+        else:
+            # A citation placed after the full stop belongs to the sentence before it.
+            parts = re.split(r"(?<=[.!?])\s+(?![\[(])", line)
+        for s in parts:
+            m = HEARSAY.search(s)
+            if m and not CITED.search(s) and not re.search(
+                    r"\b(?:no|any|without)\s+(?:\w+\s+)?$", s[:m.start()], re.IGNORECASE):
+                hits.append((section, s.strip()))
+    for section, s in hits:
+        print(f"FAIL: [{section}] second-hand claim with no source beside it — name the source "
+              f"or delete the sentence: {s[:200]!r}")
+    if not hits:
+        print("PASS: no unsourced second-hand claims found (this can't tell whether a claim is true)")
+    return not hits
+
+
 @check("paragraphs", Arg("report_path"), Arg("--max-words", type=int, default=160))
 def check_paragraphs(report_path, max_words=160):
     # ~160 words approximates 10 rendered lines of body-text prose at the report's
