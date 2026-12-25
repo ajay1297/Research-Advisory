@@ -19,6 +19,7 @@ does while running ever adds, modifies, or deletes a file here.
 | Skill | What it does |
 |---|---|
 | [`report-generator`](skills/report-generator/SKILL.md) | Generates/refreshes India-listed-company research reports (visual PDF + Markdown) from BSE filings (concall transcripts, investor presentations, annual reports, results, press releases, credit-rating disclosures), screener.in structured financials, and web-searched brokerage/industry research. Full pipeline, directory structure, and setup are documented in this README below (Usage and Setup sections); the skill's own `SKILL.md`, `pipeline/*.md`, and `reference/*.md` are the operational spec Claude reads at run time. |
+| [`daily-screener`](skills/daily-screener/SKILL.md) | Ranks BSE stocks on each day's prices (near support, fresh breakouts, strongest trend), picks the top 10 above ₹500 crore market cap, and runs `report-generator` on each. Meant for a nightly schedule; resumes where it stopped. Needs a market-data tool such as TheWrap for market caps and reference averages. |
 | [`portfolio-analysis`](skills/portfolio-analysis/SKILL.md) | **Placeholder — not yet implemented.** Reserved for future portfolio-level analysis/advisory. |
 
 More skills may be added here over time, each in its own `skills/<name>/` directory.
@@ -46,12 +47,17 @@ Research-Advisory/                    (plugin root -- everything here is the plu
     |   |   |-- pipeline/             Scripts the 3 steps run
     |   |   `-- helpers/              Trackers + utilities called from a step
     |   `-- assets/                   report_style.css for the PDF template
+    |-- daily-screener/               Nightly top-10 screen feeding report-generator
+    |   |-- SKILL.md
+    |   |-- agents/openai.yaml
+    |   `-- scripts/screener.py       Fetch, rank, pick, track progress
     `-- portfolio-analysis/           Placeholder -- not yet implemented
         `-- SKILL.md
 
 ~/.report-generator/                  (OUTSIDE the plugin, in your home directory)
 |-- research_cache/<company_slug>/    Working state, created the first time
 |                                      you research a company
+|-- market/                           Daily prices and nightly picks (daily-screener)
 `-- output/<company_slug>/            Your local deliverables
                                        (<Company>_report.md/.pdf)
 ```
@@ -185,7 +191,7 @@ ln -s "$(pwd)" ~/.claude/plugins/research-advisory
 
 ### After installing (either option)
 
-Currently `skills/` has `report-generator` (fully implemented) and
+Currently `skills/` has `report-generator`, `daily-screener` and
 `portfolio-analysis` (placeholder, not yet implemented). Install
 dependencies (see Setup below), then confirm it installed correctly:
 
@@ -226,7 +232,8 @@ python3 -m pip install -r skills/report-generator/requirements.txt
 | `pdfplumber` | PDF → plain text extraction | Yes, for every source PDF |
 | `weasyprint` | Primary visual-PDF renderer | Yes, for the default PDF pipeline |
 | `rank-bm25` | Passage retrieval through `semantic_search.py` | Yes, for the search fallback |
-| `matplotlib` | Chart generation | Only if you ask for a chart version of a section — opt-in, not default |
+| `TA-Lib` | ADX, MACD, Supertrend and money flow in Technical Analysis, plus a check of its averages, RSI and ATR | Recommended: without it that table reads "Not available" |
+| `matplotlib` | Chart generation | Recommended: draws the Technical Analysis price chart. Other charts stay opt-in |
 | `reportlab` | Legacy text-only PDF fallback | Only if WeasyPrint can't be installed |
 
 Install optional packages into the same environment when needed:
@@ -372,7 +379,7 @@ files live under `~/.report-generator/` (`research_cache/<slug>/` or
 |---|---|---|---|---|
 | 1a — Retrieve: scope the window | `step1_retrieve.md` | `data_sources.md`, `sourcing_depth.md`, `SKILL.md` | `bse_announcements.py`, `check_freshness.py` | `state.json`, `report.md`, `bullets.json` |
 | 1b — Retrieve: fetch + extract | `step1_retrieve.md` | `data_sources.md`, `sourcing_depth.md`, `step3_memorize.md` | `bse_announcements.py`, `pdf_to_text.py`, `pdf_to_text_parallel.py`, `semantic_search.py`, `extract_theme_quotes.py`, `source_manifest.py` | `sources/<slug>/`, `source_manifest.json`, `candidate_quotes/*.json` |
-| 2 — Synthesize (draft sections) | `step2_synthesize.md` | `step1_retrieve.md`, `report_format.md`, `report_sections.md`, `source_playbook.md` | `guidance_tracker.py`, `capacity_utilization.py`, `fundraise_tracker.py`, `rating_tracker.py`, `litigation_tracker.py`, `bulk_block_deals.py` | `quotes.json`, `guidance_history.json`, `fundraise_history.json`, `rating_history.json`, `litigation_history.json` |
+| 2 — Synthesize (draft sections) | `step2_synthesize.md` | `step1_retrieve.md`, `report_format.md`, `report_sections.md`, `source_playbook.md` | `guidance_tracker.py`, `capacity_utilization.py`, `fundraise_tracker.py`, `rating_tracker.py`, `litigation_tracker.py`, `bulk_block_deals.py`, `technical_analysis.py` | `quotes.json`, `guidance_history.json`, `fundraise_history.json`, `rating_history.json`, `litigation_history.json` |
 | 3 — Memorize (save + verify) | `step3_memorize.md` | `step1_retrieve.md`, `report_assembly.md`, `guardrails.md` | `html_helpers.py`, `charts.py`, `verify_report.py`, `report_to_pdf.py`, `send_telegram.py`, `check_freshness.py` | `report.html`, `*_report.pdf`, `report.md`, `quotes.json`, `bullets.json`, `source_manifest.json`, 4 tracker histories (guidance/fundraise/rating/litigation), `state.json`, `~/.report-generator/telegram.env` (read, not written) |
 
 Steps 1a and 1b share one file because 1a's only output — the fetch window and the

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Daily Screener"
+  short_description: "Pick 10 stocks on technicals, then research each"
+  default_prompt: "Use $daily-screener to screen the latest session and report on the top 10."
+policy:
+  allow_implicit_invocation: false

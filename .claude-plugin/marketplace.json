@@ -8,7 +8,7 @@
     {
       "name": "research-advisory",
       "source": "./",
-      "description": "Bundles report-generator (concall/investor-presentation/annual-report-sourced company research reports) and portfolio-analysis (placeholder, not yet implemented)."
+      "description": "Bundles report-generator (concall/investor-presentation/annual-report-sourced company research reports), daily-screener (nightly top-10 technical screen that feeds it) and portfolio-analysis (placeholder, not yet implemented)."
     }
   ]
 }
